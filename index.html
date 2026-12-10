@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>How Well Do You Know Shannappan?</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for synthesized BGM and 3-second Victory/Failure jingles -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Canvas Confetti for celebrations -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Google Fonts: Fredoka & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for clean icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #fdfbfb 0%, #f3e8ff 50%, #fce7f3 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        h1, h2, .fun-font {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Custom subtle floating animation */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* Shake animation for wrong answers */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        /* Pop-in animation for cards */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.94) translateY(12px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop-in {
+            animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Option Button 3D Bubble Effect */
+        .option-btn {
+            transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 5px 0 rgba(139, 92, 246, 0.25);
+        }
+        .option-btn:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 0 rgba(139, 92, 246, 0.32);
+        }
+        .option-btn:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 rgba(139, 92, 246, 0.25);
+        }
+
+        /* Secret tiny circle button styling */
+        .secret-circle {
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+        }
+        .secret-circle:hover:not(:disabled) {
+            transform: scale(1.15) rotate(6deg);
+        }
+        .secret-circle:active:not(:disabled) {
+            transform: scale(0.95);
+        }
+
+        /* Glassmorphism Card */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 2px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 20px 40px -15px rgba(139, 92, 246, 0.18);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4 sm:p-6 text-slate-800">
+
+    <!-- Top Floating Audio Controls (Always accessible) -->
+    <div class="fixed top-4 right-4 z-50 flex items-center gap-2">
+        <button id="mute-btn" onclick="toggleAudio()" title="Toggle Music & Sound"
+            class="bg-white/90 hover:bg-white text-purple-600 border border-purple-200 shadow-md rounded-full w-11 h-11 flex items-center justify-center transition transform hover:scale-105 active:scale-95">
+            <i id="mute-icon" class="fa-solid fa-volume-high text-lg"></i>
+        </button>
+    </div>
+
+    <!-- Main App Container -->
+    <main class="w-full max-w-xl mx-auto">
+
+        <!-- ==================== 1. INTRO SCREEN ==================== -->
+        <section id="intro-screen" class="glass-card rounded-3xl p-7 sm:p-10 text-center animate-pop-in">
+            <div class="w-20 h-20 mx-auto mb-5 rounded-full bg-gradient-to-tr from-purple-500 to-pink-500 text-white flex items-center justify-center text-4xl shadow-lg animate-float">
+                ✨
+            </div>
+
+            <h1 class="text-3xl sm:text-4xl font-bold text-slate-900 mb-3 leading-tight">
+                How Well Do You Know <span class="text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-pink-600">Shannappan?</span>
+            </h1>
+
+            <p class="text-slate-600 text-base sm:text-lg mb-7 leading-relaxed">
+                This quiz has <strong class="text-purple-700">15 questions about Shannappan</strong>. Let's see how well you know her!
+            </p>
+
+            <button onclick="startQuiz()"
+                class="w-full py-4 px-8 rounded-2xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-bold text-lg sm:text-xl shadow-lg shadow-purple-500/30 transition transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-3">
+                <span>Start the Quiz</span>
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </section>
+
+
+        <!-- ==================== 2. QUIZ SCREEN ==================== -->
+        <section id="quiz-screen" class="hidden w-full">
+            
+            <!-- Top Progression Bar Card -->
+            <div class="glass-card rounded-2xl p-4 mb-5">
+                <div class="flex justify-between items-center text-sm font-bold mb-2">
+                    <span class="text-purple-700 flex items-center gap-1.5">
+                        <i class="fa-solid fa-sparkles text-pink-500"></i>
+                        Question <span id="q-current">1</span> of 15
+                    </span>
+                    <span class="bg-purple-100 text-purple-800 px-3 py-0.5 rounded-full text-xs">
+                        Score: <span id="live-score">0</span>
+                    </span>
+                </div>
+                <!-- Progress Track -->
+                <div class="w-full h-3.5 bg-purple-100 rounded-full overflow-hidden p-0.5">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-purple-500 via-pink-500 to-amber-400 rounded-full transition-all duration-500 ease-out" style="width: 6.66%;"></div>
+                </div>
+            </div>
+
+            <!-- Question Card -->
+            <div id="question-card" class="glass-card rounded-3xl p-6 sm:p-9 relative">
+                
+                <!-- Question Number Badge -->
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-pink-100 text-pink-700 text-xs font-bold uppercase tracking-wider mb-4">
+                    <span>#</span><span id="q-badge-num">1</span>
+                </div>
+
+                <!-- Question Text -->
+                <h2 id="question-text" class="text-2xl sm:text-3xl font-bold text-slate-900 mb-7 leading-snug">
+                    Question loads here...
+                </h2>
+
+                <!-- Options Layout Wrapper (supports left/right sneaky circle buttons) -->
+                <div class="relative flex items-center justify-center gap-2 sm:gap-3">
+                    
+                    <!-- Optional Tiny Circle on the LEFT (Used in Q14) -->
+                    <button id="secret-left-btn" onclick="handleAnswer('secret')"
+                        class="hidden secret-circle shrink-0 w-7 h-7 rounded-full bg-white/40 hover:bg-purple-100/70 border border-slate-200/60 text-slate-400/75 hover:text-purple-600 font-medium text-[9px] flex items-center justify-center cursor-pointer"
+                        title="none">
+                        none
+                    </button>
+
+                    <!-- Main 2 Options Container -->
+                    <div id="options-container" class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Option A Button -->
+                        <button id="opt-0" onclick="handleAnswer(0)"
+                            class="option-btn w-full py-5 px-5 rounded-2xl bg-white border-2 border-purple-200 hover:border-purple-500 text-slate-800 font-bold text-lg text-center flex flex-col items-center justify-center gap-1 min-h-[84px]">
+                            <span id="opt-0-text">Option 1</span>
+                        </button>
+
+                        <!-- Option B Button -->
+                        <button id="opt-1" onclick="handleAnswer(1)"
+                            class="option-btn w-full py-5 px-5 rounded-2xl bg-white border-2 border-purple-200 hover:border-purple-500 text-slate-800 font-bold text-lg text-center flex flex-col items-center justify-center gap-1 min-h-[84px]">
+                            <span id="opt-1-text">Option 2</span>
+                        </button>
+                    </div>
+
+                    <!-- Optional Tiny Circle on the RIGHT (Used in Q5) -->
+                    <button id="secret-right-btn" onclick="handleAnswer('secret')"
+                        class="hidden secret-circle shrink-0 w-7 h-7 rounded-full bg-white/40 hover:bg-purple-100/70 border border-slate-200/60 text-slate-400/75 hover:text-purple-600 font-medium text-[9px] flex items-center justify-center cursor-pointer"
+                        title="none">
+                        none
+                    </button>
+                </div>
+
+                <!-- Answer Feedback Banner (Shown immediately after selection) -->
+                <div id="feedback-box" class="hidden mt-7 rounded-2xl p-5 border-2 animate-pop-in">
+                    <div class="flex items-center gap-3.5">
+                        <div id="feedback-icon" class="w-10 h-10 rounded-full flex items-center justify-center text-xl shrink-0">
+                            🎉
+                        </div>
+                        <div class="flex-1">
+                            <p id="feedback-detail" class="text-base sm:text-lg font-bold">
+                                Answer explanation goes here.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Next Button -->
+                    <div class="mt-4 pt-3 border-t border-black/10 flex justify-end">
+                        <button id="next-btn" onclick="nextQuestion()"
+                            class="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-sm text-white shadow-md transition transform hover:scale-105 active:scale-95 flex items-center justify-center gap-2">
+                            <span id="next-btn-text">Next Question</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+
+        <!-- ==================== 3. FINAL SCORE SCREEN ==================== -->
+        <section id="result-screen" class="hidden glass-card rounded-3xl p-7 sm:p-10 text-center animate-pop-in">
+            <div id="result-emoji" class="w-24 h-24 mx-auto mb-4 rounded-full bg-gradient-to-tr from-amber-400 to-pink-500 text-white flex items-center justify-center text-5xl shadow-xl animate-float">
+                👑
+            </div>
+
+            <span class="inline-block px-3.5 py-1 rounded-full bg-pink-100 text-pink-700 font-bold text-xs uppercase tracking-wider mb-2">
+                Quiz Completed!
+            </span>
+
+            <h2 class="text-3xl sm:text-4xl font-bold text-slate-900 mb-2">
+                Your Final Score
+            </h2>
+
+            <!-- Big Score Display -->
+            <div class="my-6 inline-flex items-baseline justify-center bg-gradient-to-br from-purple-50 to-pink-50 border-2 border-purple-200 rounded-3xl px-8 py-5 shadow-inner">
+                <span id="final-score" class="fun-font text-6xl sm:text-7xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-pink-600">
+                    0
+                </span>
+                <span class="fun-font text-2xl sm:text-3xl font-bold text-slate-400 ml-2">
+                    / 15
+                </span>
+            </div>
+
+            <p id="result-message" class="text-slate-700 text-lg sm:text-xl font-semibold mb-8 max-w-md mx-auto leading-relaxed">
+                The scores don’t matter because I know that you know more about me than I do. 💋🫂🙂
+            </p>
+
+            <!-- Action Button -->
+            <div class="flex justify-center">
+                <button onclick="restartQuiz()"
+                    class="w-full sm:w-auto py-4 px-10 rounded-2xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-bold text-base shadow-lg shadow-purple-500/25 transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span>Play Again</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        /**
+         * ============================================================================
+         * QUIZ DATA (All 15 Questions about Shannappan)
+         * ============================================================================
+         */
+        const quizData = [
+            {
+                q: "What snack do I reach for first?",
+                options: ["Chips", "Cookie"],
+                correct: 0, // Chips
+                secretPosition: null,
+                explanation: "chips"
+            },
+            {
+                q: "Which app do I use the most on my phone?",
+                options: ["Instagram", "Canva"],
+                correct: 0, // Instagram
+                secretPosition: null,
+                explanation: "instagram"
+            },
+            {
+                q: "3 things I always take while leaving the house",
+                options: ["Phone, keys, wallet", "Phone, keys, labello"],
+                correct: 0, // Phone, keys, wallet
+                secretPosition: null,
+                explanation: "phone, keys, wallet"
+            },
+            {
+                q: "Which do I hate more on pizza?",
+                options: ["Corn", "Pineapple"],
+                correct: 0, // Corn
+                secretPosition: null,
+                explanation: "corn"
+            },
+            {
+                q: "Which do I prefer, cats or dogs?",
+                options: ["Cats", "Dogs"],
+                correct: "secret", // Tiny circle on the right: "none"
+                secretPosition: "right",
+                explanation: "None. I don't like animals."
+            },
+            {
+                q: "Which do I like better?",
+                options: ["Beaches", "Mountains"],
+                correct: 1, // Mountains
+                secretPosition: null,
+                explanation: "mountains"
+            },
+            {
+                q: "Was it love at first sight for me?",
+                options: ["Yes, kind of", "No"],
+                correct: 0, // Yes, kind of
+                secretPosition: null,
+                explanation: "yes, kind of"
+            },
+            {
+                q: "What do I NOT know how to cook?",
+                options: ["Sambar", "Mor curry"],
+                correct: 0, // Sambar
+                secretPosition: null,
+                explanation: "sambar"
+            },
+            {
+                q: "If I had to choose one, I would...",
+                options: ["Wake up at 5am", "Play vingt questions"],
+                correct: 1, // Play vingt questions
+                secretPosition: null,
+                explanation: "play vingt questions (obviously)"
+            },
+            {
+                q: "Do I prefer coffee or tea?",
+                options: ["Coffee", "Tea"],
+                correct: 1, // Tea
+                secretPosition: null,
+                explanation: "tea (proper tea)"
+            },
+            {
+                q: "Which country would I rather move to?",
+                options: ["UAE", "France"],
+                correct: 0, // UAE
+                secretPosition: null,
+                explanation: "UAE (if i have the money)"
+            },
+            {
+                q: "Will you marry me?",
+                options: ["Yes", "No"],
+                correct: 0, // Yes
+                secretPosition: null,
+                explanation: "yes"
+            },
+            {
+                q: "Would I rather...",
+                options: ["Change BA French course", "Change college"],
+                correct: 1, // Change college
+                secretPosition: null,
+                explanation: "change college"
+            },
+            {
+                q: "Which vegetable do I like better?",
+                options: ["Beans", "Pumpkins"],
+                correct: "secret", // Tiny circle on the left: "none"
+                secretPosition: "left",
+                explanation: "none, i don't like vegetables overall"
+            },
+            {
+                q: "Which subject would I rather teach?",
+                options: ["Social Studies", "Science"],
+                correct: 0, // Social Studies
+                secretPosition: null,
+                explanation: "Social Studies"
+            }
+        ];
+
+        /**
+         * ============================================================================
+         * STATE VARIABLES
+         * ============================================================================
+         */
+        let currentIndex = 0;
+        let score = 0;
+        let answeredCurrent = false;
+        let isMuted = false;
+        let audioInitialized = false;
+        let jingleTimer = null;
+
+        // Tone.js Instruments & Loops
+        let bgmSynth = null;
+        let bgmBass = null;
+        let bgmLoop = null;
+        let sfxSynth = null;
+
+        /**
+         * ============================================================================
+         * AUDIO ENGINE (Tone.js Synthesized BGM + 3s Victory & 3s Failure Music)
+         * ============================================================================
+         */
+        async function initAudio() {
+            if (audioInitialized) return;
+            try {
+                await Tone.start();
+
+                // Soft Marimba/Bell polyphonic synth for cute BGM
+                bgmSynth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: "triangle" },
+                    envelope: { attack: 0.03, decay: 0.25, sustain: 0.15, release: 0.6 },
+                    volume: -15
+                }).toDestination();
+
+                // Warm bassline for BGM
+                bgmBass = new Tone.Synth({
+                    oscillator: { type: "sine" },
+                    envelope: { attack: 0.05, decay: 0.3, sustain: 0.4, release: 0.5 },
+                    volume: -18
+                }).toDestination();
+
+                // Bright synth for 3-second Victory and Failure music
+                sfxSynth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: "triangle" },
+                    envelope: { attack: 0.02, decay: 0.2, sustain: 0.3, release: 0.5 },
+                    volume: -6
+                }).toDestination();
+
+                // Upbeat playful BGM pattern (16 eighth-note steps)
+                const melodyNotes = [
+                    "C5", "E5", "G5", "E5",
+                    "A4", "C5", "E5", "C5",
+                    "F4", "A4", "C5", "A4",
+                    "G4", "B4", "D5", "B4"
+                ];
+                const bassNotes = [
+                    "C3", null, "G2", null,
+                    "A2", null, "E2", null,
+                    "F2", null, "C3", null,
+                    "G2", null, "D3", null
+                ];
+
+                let step = 0;
+                bgmLoop = new Tone.Loop((time) => {
+                    const mNote = melodyNotes[step % melodyNotes.length];
+                    const bNote = bassNotes[step % bassNotes.length];
+                    if (mNote) bgmSynth.triggerAttackRelease(mNote, "8n", time);
+                    if (bNote) bgmBass.triggerAttackRelease(bNote, "4n", time);
+                    step++;
+                }, "8n");
+
+                Tone.Transport.bpm.value = 112;
+                audioInitialized = true;
+            } catch (e) {
+                console.warn("Audio initialization bypassed:", e);
+            }
+        }
+
+        function startBGM() {
+            if (!audioInitialized || isMuted) return;
+            if (bgmSynth) bgmSynth.volume.rampTo(-15, 0.3);
+            if (bgmBass) bgmBass.volume.rampTo(-18, 0.3);
+            if (Tone.Transport.state !== "started") {
+                Tone.Transport.start();
+            }
+            if (bgmLoop && bgmLoop.state !== "started") {
+                bgmLoop.start(0);
+            }
+        }
+
+        function duckBGM(duck) {
+            if (!audioInitialized || isMuted) return;
+            // Lower BGM volume temporarily so the 1-second Victory/Failure music shines clearly
+            if (bgmSynth) bgmSynth.volume.rampTo(duck ? -32 : -15, 0.15);
+            if (bgmBass) bgmBass.volume.rampTo(duck ? -35 : -18, 0.15);
+        }
+
+        /**
+         * Plays a 1.0-second celebratory Victory Fanfare
+         */
+        function playVictoryMusic1Sec() {
+            if (!audioInitialized || isMuted || !sfxSynth) return;
+            duckBGM(true);
+            const now = Tone.now();
+
+            // 1-second triumphant fanfare sequence (0.0s -> 1.0s)
+            sfxSynth.triggerAttackRelease(["C5", "E5"], "16n", now + 0.00);
+            sfxSynth.triggerAttackRelease(["E5", "G5"], "16n", now + 0.14);
+            sfxSynth.triggerAttackRelease(["G5", "C6"], "16n", now + 0.28);
+            sfxSynth.triggerAttackRelease(["C6", "E6", "G6"], "4n", now + 0.42);
+
+            clearTimeout(jingleTimer);
+            jingleTimer = setTimeout(() => {
+                duckBGM(false);
+            }, 1000);
+        }
+
+        /**
+         * Plays a 1.0-second comedic Sad Failure Jingle
+         */
+        function playFailureMusic1Sec() {
+            if (!audioInitialized || isMuted || !sfxSynth) return;
+            duckBGM(true);
+            const now = Tone.now();
+
+            // 1-second descending sad trombone style sequence (0.0s -> 1.0s)
+            sfxSynth.triggerAttackRelease(["D4", "F4"], "8n", now + 0.00);
+            sfxSynth.triggerAttackRelease(["Db4", "E4"], "8n", now + 0.22);
+            sfxSynth.triggerAttackRelease(["C4", "Eb4"], "8n", now + 0.44);
+            sfxSynth.triggerAttackRelease(["B3", "D4", "F3"], "4n", now + 0.66);
+
+            clearTimeout(jingleTimer);
+            jingleTimer = setTimeout(() => {
+                duckBGM(false);
+            }, 1000);
+        }
+
+        function toggleAudio() {
+            isMuted = !isMuted;
+            const icon = document.getElementById("mute-icon");
+            if (isMuted) {
+                icon.className = "fa-solid fa-volume-xmark text-lg text-slate-400";
+                Tone.Destination.mute = true;
+            } else {
+                icon.className = "fa-solid fa-volume-high text-lg text-purple-600";
+                Tone.Destination.mute = false;
+                if (!audioInitialized) {
+                    initAudio().then(() => startBGM());
+                } else {
+                    startBGM();
+                }
+            }
+        }
+
+        /**
+         * ============================================================================
+         * GAMEPLAY & NAVIGATION LOGIC
+         * ============================================================================
+         */
+        async function startQuiz() {
+            await initAudio();
+            startBGM();
+
+            currentIndex = 0;
+            score = 0;
+            document.getElementById("live-score").textContent = "0";
+
+            document.getElementById("intro-screen").classList.add("hidden");
+            document.getElementById("result-screen").classList.add("hidden");
+            document.getElementById("quiz-screen").classList.remove("hidden");
+
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            answeredCurrent = false;
+            const item = quizData[currentIndex];
+
+            // Update Progress Bar & Counters
+            const qNum = currentIndex + 1;
+            document.getElementById("q-current").textContent = qNum;
+            document.getElementById("q-badge-num").textContent = qNum;
+            const progressPercent = (qNum / quizData.length) * 100;
+            document.getElementById("progress-bar").style.width = `${progressPercent}%`;
+
+            // Animate card entrance
+            const card = document.getElementById("question-card");
+            card.classList.remove("animate-pop-in", "animate-shake");
+            void card.offsetWidth; // trigger reflow
+            card.classList.add("animate-pop-in");
+
+            // Set Question Text
+            document.getElementById("question-text").textContent = item.q;
+
+            // Reset Main 2 Option Buttons
+            const opt0 = document.getElementById("opt-0");
+            const opt1 = document.getElementById("opt-1");
+            document.getElementById("opt-0-text").textContent = item.options[0];
+            document.getElementById("opt-1-text").textContent = item.options[1];
+
+            [opt0, opt1].forEach(btn => {
+                btn.disabled = false;
+                btn.className = "option-btn w-full py-5 px-5 rounded-2xl bg-white border-2 border-purple-200 hover:border-purple-500 text-slate-800 font-bold text-lg text-center flex flex-col items-center justify-center gap-1 min-h-[84px] cursor-pointer";
+            });
+
+            // Handle Secret Tiny Circle Buttons ("none" on right for Q5, left for Q14)
+            const secretLeft = document.getElementById("secret-left-btn");
+            const secretRight = document.getElementById("secret-right-btn");
+
+            secretLeft.classList.add("hidden");
+            secretRight.classList.add("hidden");
+            secretLeft.disabled = false;
+            secretRight.disabled = false;
+
+            const baseSecretClass = "secret-circle shrink-0 w-7 h-7 rounded-full bg-white/40 hover:bg-purple-100/70 border border-slate-200/60 text-slate-400/75 hover:text-purple-600 font-medium text-[9px] flex items-center justify-center cursor-pointer";
+            secretLeft.className = "hidden " + baseSecretClass;
+            secretRight.className = "hidden " + baseSecretClass;
+
+            if (item.secretPosition === "right") {
+                secretRight.classList.remove("hidden");
+            } else if (item.secretPosition === "left") {
+                secretLeft.classList.remove("hidden");
+            }
+
+            // Hide feedback box
+            document.getElementById("feedback-box").classList.add("hidden");
+        }
+
+        function handleAnswer(selectedChoice) {
+            if (answeredCurrent) return;
+            answeredCurrent = true;
+
+            const item = quizData[currentIndex];
+            const isCorrect = (selectedChoice === item.correct);
+
+            const opt0 = document.getElementById("opt-0");
+            const opt1 = document.getElementById("opt-1");
+            const secretLeft = document.getElementById("secret-left-btn");
+            const secretRight = document.getElementById("secret-right-btn");
+
+            // Disable all buttons
+            opt0.disabled = true;
+            opt1.disabled = true;
+            secretLeft.disabled = true;
+            secretRight.disabled = true;
+
+            // Highlight styles helper
+            const applyCorrectStyle = (btn) => {
+                btn.classList.remove("bg-white", "border-purple-200", "text-slate-800", "bg-white/40", "border-slate-200/60", "text-slate-400/75");
+                btn.classList.add("bg-emerald-500", "border-emerald-600", "text-white", "shadow-emerald-500/30");
+            };
+            const applyWrongStyle = (btn) => {
+                btn.classList.remove("bg-white", "border-purple-200", "text-slate-800", "bg-white/40", "border-slate-200/60", "text-slate-400/75");
+                btn.classList.add("bg-rose-500", "border-rose-600", "text-white", "shadow-rose-500/30");
+            };
+            const dimBtn = (btn) => {
+                btn.classList.add("opacity-50");
+            };
+
+            // Dim all first, then highlight selected and actual correct answer
+            [opt0, opt1, secretLeft, secretRight].forEach(dimBtn);
+
+            // Highlight user's wrong pick in red if incorrect
+            if (!isCorrect) {
+                if (selectedChoice === 0) { opt0.classList.remove("opacity-50"); applyWrongStyle(opt0); }
+                if (selectedChoice === 1) { opt1.classList.remove("opacity-50"); applyWrongStyle(opt1); }
+                if (selectedChoice === "secret") {
+                    const activeSecret = item.secretPosition === "left" ? secretLeft : secretRight;
+                    activeSecret.classList.remove("opacity-50");
+                    applyWrongStyle(activeSecret);
+                }
+            }
+
+            // Highlight the true correct answer in emerald green
+            if (item.correct === 0) { opt0.classList.remove("opacity-50"); applyCorrectStyle(opt0); }
+            if (item.correct === 1) { opt1.classList.remove("opacity-50"); applyCorrectStyle(opt1); }
+            if (item.correct === "secret") {
+                const activeSecret = item.secretPosition === "left" ? secretLeft : secretRight;
+                activeSecret.classList.remove("opacity-50");
+                applyCorrectStyle(activeSecret);
+            }
+
+            // Update score, play 1s music, and configure feedback banner
+            const feedbackBox = document.getElementById("feedback-box");
+            const feedbackIcon = document.getElementById("feedback-icon");
+            const feedbackDetail = document.getElementById("feedback-detail");
+            const nextBtn = document.getElementById("next-btn");
+            const nextBtnText = document.getElementById("next-btn-text");
+
+            feedbackBox.classList.remove("hidden", "bg-emerald-50", "border-emerald-300", "text-emerald-900", "bg-rose-50", "border-rose-300", "text-rose-900");
+
+            if (isCorrect) {
+                score++;
+                document.getElementById("live-score").textContent = score;
+
+                feedbackBox.classList.add("bg-emerald-50", "border-emerald-300", "text-emerald-900");
+                feedbackIcon.className = "w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xl shrink-0";
+                feedbackIcon.textContent = "🎉";
+                nextBtn.className = "w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-sm text-white bg-emerald-600 hover:bg-emerald-700 shadow-md transition transform hover:scale-105 active:scale-95 flex items-center justify-center gap-2";
+
+                playVictoryMusic1Sec();
+
+                // Small confetti burst for correct answer
+                if (typeof confetti === "function") {
+                    confetti({ particleCount: 35, spread: 55, origin: { y: 0.7 } });
+                }
+            } else {
+                // Shake the question card on wrong answer
+                const card = document.getElementById("question-card");
+                card.classList.remove("animate-shake");
+                void card.offsetWidth;
+                card.classList.add("animate-shake");
+
+                feedbackBox.classList.add("bg-rose-50", "border-rose-300", "text-rose-900");
+                feedbackIcon.className = "w-10 h-10 rounded-full bg-rose-500 text-white flex items-center justify-center text-xl shrink-0";
+                feedbackIcon.textContent = "😅";
+                nextBtn.className = "w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-sm text-white bg-rose-600 hover:bg-rose-700 shadow-md transition transform hover:scale-105 active:scale-95 flex items-center justify-center gap-2";
+
+                playFailureMusic1Sec();
+            }
+
+            feedbackDetail.textContent = item.explanation;
+            nextBtnText.textContent = (currentIndex === quizData.length - 1) ? "See Final Score" : "Next Question";
+        }
+
+        function nextQuestion() {
+            // Stop any lingering jingle timer and restore BGM volume smoothly
+            clearTimeout(jingleTimer);
+            duckBGM(false);
+
+            if (currentIndex < quizData.length - 1) {
+                currentIndex++;
+                renderQuestion();
+            } else {
+                showFinalResults();
+            }
+        }
+
+        function showFinalResults() {
+            document.getElementById("quiz-screen").classList.add("hidden");
+            document.getElementById("result-screen").classList.remove("hidden");
+
+            document.getElementById("final-score").textContent = score;
+            document.getElementById("result-message").textContent =
+                "The scores don’t matter because I know that you know more about me than I do. 💋🫂🙂";
+
+            if (typeof confetti === "function") {
+                confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 } });
+            }
+        }
+
+        function restartQuiz() {
+            currentIndex = 0;
+            score = 0;
+            document.getElementById("live-score").textContent = "0";
+            document.getElementById("result-screen").classList.add("hidden");
+            document.getElementById("quiz-screen").classList.remove("hidden");
+            startBGM();
+            renderQuestion();
+        }
+    </script>
+</body>
+</html>
